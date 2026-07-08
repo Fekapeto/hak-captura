@@ -1,0 +1,473 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#0e0e10">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>HAK · Captura</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@300;400;500;600&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+:root {
+  --bg: #0e0e10;
+  --surface: #17171a;
+  --surface2: #1f1f23;
+  --border: rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --gold: #c9a84c;
+  --gold-dim: rgba(201,168,76,0.12);
+  --text: #f0ede8;
+  --text2: #8a8780;
+  --text3: #555350;
+  --red: #e05555;
+  --green: #4caf82;
+  --amber: #e09f3e;
+  --radius: 14px;
+  --radius-sm: 9px;
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--text);font-size:15px;line-height:1.5;overscroll-behavior-y:none}
+.app{max-width:480px;margin:0 auto;min-height:100vh;display:flex;flex-direction:column;padding:0 16px}
+.topbar{display:flex;align-items:center;justify-content:space-between;padding:18px 2px 14px}
+.brand{font-size:12px;font-weight:600;letter-spacing:0.14em;color:var(--gold);text-transform:uppercase}
+.brand-sub{font-size:10px;color:var(--text3);letter-spacing:0.06em;margin-top:1px}
+.status-pill{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--text3)}
+.status-dot{width:6px;height:6px;border-radius:50%;background:var(--green);transition:background .3s}
+.status-dot.saving{background:var(--amber)}
+.status-dot.error{background:var(--red)}
+
+/* Search screen */
+.search-wrap{position:relative;margin-bottom:10px}
+.search-icon{position:absolute;left:14px;top:50%;transform:translateY(-50%);width:16px;height:16px;opacity:0.4;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f0ede8' stroke-width='2'%3E%3Ccircle cx='11' cy='11' r='8'/%3E%3Cpath d='M21 21l-4.35-4.35'/%3E%3C/svg%3E") center/contain no-repeat}
+#search-input{width:100%;background:var(--surface);border:1px solid var(--border2);border-radius:var(--radius);color:var(--text);font-family:inherit;font-size:16px;padding:14px 14px 14px 40px;outline:none;transition:border .15s}
+#search-input:focus{border-color:var(--gold)}
+.results{border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;background:var(--surface)}
+.result-item{display:flex;align-items:center;gap:12px;width:100%;padding:13px 14px;border:none;background:none;border-bottom:1px solid var(--border);color:var(--text);font-family:inherit;text-align:left;cursor:pointer}
+.result-item:last-child{border-bottom:none}
+.result-item:active{background:var(--surface2)}
+.avatar{width:32px;height:32px;border-radius:50%;background:var(--gold-dim);color:var(--gold);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;flex-shrink:0}
+.result-name{font-size:14px;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.result-name b{color:var(--gold);font-weight:600}
+.result-meta{font-size:11px;color:var(--text3);flex-shrink:0}
+.add-new{display:flex;align-items:center;gap:10px;width:100%;padding:14px;border:none;background:var(--gold-dim);color:var(--gold);font-family:inherit;font-size:14px;font-weight:500;text-align:left;cursor:pointer}
+.add-new:active{opacity:0.8}
+.no-match{padding:12px 14px 6px;font-size:12px;color:var(--text3)}
+.hint{font-size:12px;color:var(--text3);text-align:center;padding:20px 20px;line-height:1.6}
+.hint b{color:var(--text2)}
+
+/* Capture screen */
+.capture{display:none;flex-direction:column;gap:18px;padding-bottom:24px}
+.capture.open{display:flex}
+.search-screen.hidden{display:none}
+.cap-header{display:flex;align-items:center;gap:12px;padding:6px 2px}
+.cap-back{width:32px;height:32px;border-radius:50%;border:1px solid var(--border2);background:none;color:var(--text2);font-size:16px;display:flex;align-items:center;justify-content:center;cursor:pointer;flex-shrink:0}
+.cap-back:active{background:var(--surface2)}
+.cap-name{font-size:16px;font-weight:500}
+.cap-stage{font-size:11px;color:var(--gold);margin-top:1px}
+
+.card{background:var(--surface);border:1px solid var(--border);border-radius:var(--radius);padding:14px}
+.card-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between}
+.mode-toggle{display:flex;gap:8px;margin-bottom:10px}
+.mode-btn{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:10px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:none;color:var(--text2);font-family:inherit;font-size:13px;cursor:pointer;transition:all .15s}
+.mode-btn.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+.mode-btn.listening{background:rgba(224,85,85,0.15);border-color:var(--red);color:var(--red)}
+#note-input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:14px;padding:10px 12px;resize:vertical;min-height:64px;outline:none}
+#note-input:focus{border-color:var(--gold)}
+
+.action-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.action-btn{display:flex;align-items:center;justify-content:center;gap:7px;padding:11px 8px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:none;color:var(--text2);font-family:inherit;font-size:13px;cursor:pointer;transition:all .15s}
+.action-btn.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+#next-text{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:14px;padding:10px 12px;outline:none;margin-top:2px}
+#next-text:focus{border-color:var(--gold)}
+
+.date-row{display:flex;gap:6px;flex-wrap:wrap}
+.date-btn{flex:1;min-width:70px;padding:10px 6px;border:1px solid var(--border2);border-radius:var(--radius-sm);background:none;color:var(--text2);font-family:inherit;font-size:12px;cursor:pointer;text-align:center;transition:all .15s}
+.date-btn.active{background:var(--gold-dim);border-color:var(--gold);color:var(--gold)}
+.date-picked{margin-top:8px;font-size:12px;color:var(--text2);font-family:'DM Mono',monospace;text-align:center}
+#custom-date{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}
+
+/* New prospect fields */
+.new-fields{display:flex;flex-direction:column;gap:10px}
+.new-fields input{width:100%;background:var(--surface2);border:1px solid var(--border2);border-radius:var(--radius-sm);color:var(--text);font-family:inherit;font-size:14px;padding:10px 12px;outline:none}
+.new-fields input:focus{border-color:var(--gold)}
+.field-label{font-size:11px;color:var(--text3);text-transform:uppercase;letter-spacing:0.08em}
+
+.save-btn{width:100%;background:var(--gold);color:#0e0e10;border:none;border-radius:var(--radius);padding:15px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;transition:opacity .15s}
+.save-btn:active{opacity:0.85}
+.save-btn:disabled{opacity:0.4;cursor:default}
+
+.toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%) translateY(20px);background:var(--surface2);border:1px solid var(--gold);color:var(--gold);padding:12px 20px;border-radius:var(--radius-sm);font-size:13px;font-weight:500;opacity:0;transition:all .25s;pointer-events:none;z-index:50;white-space:nowrap}
+.toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+.error-banner{background:rgba(224,85,85,0.12);border:1px solid rgba(224,85,85,0.3);color:var(--red);padding:10px 12px;border-radius:var(--radius-sm);font-size:12px;margin-bottom:4px}
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar">
+    <div>
+      <div class="brand">Hak Capital</div>
+      <div class="brand-sub">Captura rápida</div>
+    </div>
+    <div class="status-pill"><div class="status-dot" id="status-dot"></div><span id="status-label">Listo</span></div>
+  </div>
+
+  <div id="error-area"></div>
+
+  <!-- SEARCH SCREEN -->
+  <div class="search-screen" id="search-screen">
+    <div class="search-wrap">
+      <div class="search-icon"></div>
+      <input id="search-input" type="text" placeholder="¿Con quién acabas de hablar?" autocomplete="off" oninput="onSearchInput(this.value)">
+    </div>
+    <div id="results-area"></div>
+  </div>
+
+  <!-- CAPTURE SCREEN -->
+  <div class="capture" id="capture-screen">
+    <div class="cap-header">
+      <button class="cap-back" onclick="backToSearch()">←</button>
+      <div>
+        <div class="cap-name" id="cap-name">—</div>
+        <div class="cap-stage" id="cap-stage"></div>
+      </div>
+    </div>
+
+    <!-- New prospect fields (only shown when creating) -->
+    <div class="card new-fields" id="new-fields-card" style="display:none">
+      <div class="card-label">Datos del prospecto</div>
+      <div>
+        <div class="field-label" style="margin-bottom:5px">Teléfono / WhatsApp</div>
+        <input id="new-telefono" type="tel" placeholder="999 123 4567">
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Nota de la última acción</div>
+      <div class="mode-toggle">
+        <button class="mode-btn" id="btn-hablar" onclick="toggleMic()">🎤 Hablar</button>
+        <button class="mode-btn active" id="btn-escribir" onclick="setTextMode()">⌨ Escribir</button>
+      </div>
+      <textarea id="note-input" placeholder="¿Qué pasó en esta interacción?"></textarea>
+    </div>
+
+    <div class="card">
+      <div class="card-label">Siguiente acción</div>
+      <div class="action-grid" id="action-grid"></div>
+      <input id="next-text" type="text" placeholder="Detalle de la siguiente acción">
+    </div>
+
+    <div class="card">
+      <div class="card-label">¿Cuándo?</div>
+      <div class="date-row" id="date-row"></div>
+      <div class="date-picked" id="date-picked"></div>
+      <input type="date" id="custom-date" onchange="pickCustomDate(this.value)">
+    </div>
+
+    <button class="save-btn" id="save-btn" onclick="saveCapture()">Guardar y avisarme</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+// ── Airtable connection (same base/table/format as hak-crm_V7.html) ──
+const TOKEN = 'patxzC2yS97eXjPPu.42c362410df0939a7875f75333bc2bbe3a3b5cf6e949b216e4a9bddc2ed3bdbd';
+const BASE_ID = 'appHYDxhwBu8iGUO6';
+const TABLE_ID = 'tblsa3RWB4qyMyIEm';
+const API = `https://api.airtable.com/v0/${BASE_ID}/${TABLE_ID}`;
+const HEADERS = { 'Authorization': `Bearer ${TOKEN}`, 'Content-Type': 'application/json' };
+
+const ACCIONES = [
+  { label: 'Llamar', icon: '📞' },
+  { label: 'WhatsApp', icon: '💬' },
+  { label: 'Enviar propuesta', icon: '📄' },
+  { label: 'Agendar consultoría', icon: '📅' },
+];
+
+let prospectos = [];
+let selected = null;      // existing prospect object, or null if creating new
+let isNew = false;
+let newNombre = '';
+let selectedAction = null;
+let selectedDateOffset = null; // 'manana' | '3dias' | 'lunes' | 'custom'
+let selectedDateISO = '';
+
+function setStatus(state, msg) {
+  document.getElementById('status-dot').className = 'status-dot' + (state==='saving'?' saving':state==='error'?' error':'');
+  document.getElementById('status-label').textContent = msg;
+}
+function showError(msg) {
+  document.getElementById('error-area').innerHTML = msg ? `<div class="error-banner">${msg}</div>` : '';
+}
+function showToast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  setTimeout(()=>t.classList.remove('show'), 1800);
+}
+function today() { return new Date().toISOString().slice(0,10); }
+function addDays(n) {
+  const dt = new Date();
+  dt.setDate(dt.getDate()+n);
+  return dt.toISOString().slice(0,10);
+}
+function nextMonday() {
+  const dt = new Date();
+  const day = dt.getDay(); // 0=Sun..6=Sat
+  const add = day===1 ? 7 : ((8 - day) % 7) || 7;
+  dt.setDate(dt.getDate()+add);
+  return dt.toISOString().slice(0,10);
+}
+
+// ── Notas format — identical to hak-crm_V7.html so both stay in sync ──
+function parseNotas(txt) {
+  if (!txt) return [];
+  return txt.split('\n---\n').filter(Boolean).map(n => {
+    const parts = n.split('\n[');
+    return { texto: parts[0]||n, fecha: parts[1]?parts[1].replace(']',''):'' };
+  });
+}
+function serializeNotas(notas) {
+  return notas.map(n => `${n.texto}\n[${n.fecha}]`).join('\n---\n');
+}
+
+// ── Load all prospects (for search) ──
+async function loadData() {
+  setStatus('saving','Cargando...');
+  showError('');
+  try {
+    let records = [], offset = null;
+    do {
+      const url = API + '?pageSize=100' + (offset ? `&offset=${offset}` : '');
+      const res = await fetch(url, { headers: HEADERS });
+      if (!res.ok) throw new Error(`Error ${res.status}: ${await res.text()}`);
+      const data = await res.json();
+      records = records.concat(data.records || []);
+      offset = data.offset || null;
+    } while (offset);
+
+    prospectos = records.map(r => ({
+      id: r.id,
+      nombre: r.fields['Nombre'] || '',
+      etapa: r.fields['Etapa'] || 'Nuevo',
+      notasRaw: r.fields['Notas'] || '',
+    }));
+    setStatus('ok','Listo');
+  } catch(e) {
+    setStatus('error','Sin conexión');
+    showError('No se pudo conectar con Airtable: ' + e.message);
+  }
+}
+
+// ── Search screen ──
+function onSearchInput(q) {
+  const area = document.getElementById('results-area');
+  const query = q.trim();
+  if (!query) { area.innerHTML = ''; return; }
+
+  const matches = prospectos.filter(p => p.nombre.toLowerCase().includes(query.toLowerCase())).slice(0,6);
+
+  let html = '';
+  if (matches.length) {
+    html += '<div class="results">' + matches.map(p => {
+      const idx = p.nombre.toLowerCase().indexOf(query.toLowerCase());
+      const highlighted = idx>=0
+        ? p.nombre.slice(0,idx) + '<b>' + p.nombre.slice(idx,idx+query.length) + '</b>' + p.nombre.slice(idx+query.length)
+        : p.nombre;
+      const initials = p.nombre.split(' ').filter(Boolean).slice(0,2).map(w=>w[0]).join('').toUpperCase();
+      return `<button class="result-item" onclick="selectProspecto('${p.id}')">
+        <div class="avatar">${initials}</div>
+        <div class="result-name">${highlighted}</div>
+        <div class="result-meta">${p.etapa}</div>
+      </button>`;
+    }).join('') + '</div>';
+  } else {
+    html += `<div class="no-match">No encontramos a "${query}" en tu pipeline</div>`;
+  }
+  html += `<button class="add-new" style="margin-top:8px;border-radius:var(--radius)" onclick="startNewProspecto('${query.replace(/'/g,"\\'")}')">
+    <span>＋</span><span>Agregar "${query}" como nuevo prospecto</span>
+  </button>`;
+  area.innerHTML = html;
+}
+
+function selectProspecto(id) {
+  selected = prospectos.find(p=>p.id===id);
+  isNew = false;
+  openCapture();
+}
+function startNewProspecto(nombre) {
+  selected = null;
+  isNew = true;
+  newNombre = nombre;
+  openCapture();
+}
+
+// ── Capture screen ──
+function openCapture() {
+  document.getElementById('search-screen').classList.add('hidden');
+  document.getElementById('capture-screen').classList.add('open');
+
+  document.getElementById('cap-name').textContent = isNew ? newNombre : selected.nombre;
+  document.getElementById('cap-stage').textContent = isNew ? 'Nuevo prospecto' : selected.etapa;
+  document.getElementById('new-fields-card').style.display = isNew ? 'block' : 'none';
+  document.getElementById('new-telefono').value = '';
+
+  document.getElementById('note-input').value = '';
+  setTextMode();
+
+  selectedAction = null;
+  document.getElementById('next-text').value = '';
+  renderActionGrid();
+
+  selectedDateOffset = null; selectedDateISO = '';
+  document.getElementById('date-picked').textContent = '';
+  renderDateRow();
+
+  stopMic();
+}
+
+function backToSearch() {
+  stopMic();
+  document.getElementById('search-screen').classList.remove('hidden');
+  document.getElementById('capture-screen').classList.remove('open');
+  document.getElementById('search-input').value = '';
+  document.getElementById('results-area').innerHTML = '';
+  document.getElementById('search-input').focus();
+}
+
+function renderActionGrid() {
+  const el = document.getElementById('action-grid');
+  el.innerHTML = ACCIONES.map(a => `
+    <button class="action-btn ${selectedAction===a.label?'active':''}" onclick="pickAction('${a.label.replace(/'/g,"\\'")}')">
+      <span>${a.icon}</span><span>${a.label}</span>
+    </button>
+  `).join('');
+}
+function pickAction(label) {
+  selectedAction = label;
+  const field = document.getElementById('next-text');
+  if (!field.value.trim()) field.value = label;
+  renderActionGrid();
+}
+
+function renderDateRow() {
+  const el = document.getElementById('date-row');
+  const opts = [
+    { key:'manana', label:'Mañana' },
+    { key:'3dias', label:'En 3 días' },
+    { key:'lunes', label:'Próx. lunes' },
+    { key:'custom', label:'Otra' },
+  ];
+  el.innerHTML = opts.map(o => `<button class="date-btn ${selectedDateOffset===o.key?'active':''}" onclick="pickDate('${o.key}')">${o.label}</button>`).join('');
+}
+function pickDate(key) {
+  selectedDateOffset = key;
+  if (key==='manana') selectedDateISO = addDays(1);
+  else if (key==='3dias') selectedDateISO = addDays(3);
+  else if (key==='lunes') selectedDateISO = nextMonday();
+  else if (key==='custom') { document.getElementById('custom-date').click(); document.getElementById('custom-date').showPicker?.(); return; }
+  document.getElementById('date-picked').textContent = selectedDateISO ? `Seguimiento: ${selectedDateISO}` : '';
+  renderDateRow();
+}
+function pickCustomDate(val) {
+  if (!val) return;
+  selectedDateOffset = 'custom';
+  selectedDateISO = val;
+  document.getElementById('date-picked').textContent = `Seguimiento: ${selectedDateISO}`;
+  renderDateRow();
+}
+
+// ── Voice recognition (same pattern as hak-crm_V7.html) ──
+let activeRecognition = null;
+function toggleMic() {
+  if (activeRecognition) { stopMic(); return; }
+  const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SpeechRecognition) { showError('Tu navegador no soporta reconocimiento de voz. Usa Chrome.'); return; }
+
+  document.getElementById('btn-hablar').classList.add('listening');
+  document.getElementById('btn-escribir').classList.remove('active');
+
+  const r = new SpeechRecognition();
+  r.lang = 'es-MX';
+  r.continuous = false;
+  r.interimResults = false;
+  r.onresult = e => {
+    const transcript = Array.from(e.results).map(x=>x[0].transcript).join(' ').trim();
+    if (transcript) {
+      const ta = document.getElementById('note-input');
+      ta.value = ta.value.trim() ? ta.value.trim() + ' ' + transcript : transcript;
+    }
+  };
+  r.onerror = e => { showError('Error de micrófono: ' + e.error); stopMic(); };
+  r.onend = () => stopMic();
+  activeRecognition = r;
+  r.start();
+}
+function stopMic() {
+  if (activeRecognition) { try { activeRecognition.stop(); } catch(e){} activeRecognition = null; }
+  document.getElementById('btn-hablar').classList.remove('listening');
+}
+function setTextMode() {
+  stopMic();
+  document.getElementById('btn-escribir').classList.add('active');
+  document.getElementById('note-input').focus();
+}
+
+// ── Save ──
+async function saveCapture() {
+  const nota = document.getElementById('note-input').value.trim();
+  const nextText = document.getElementById('next-text').value.trim();
+  const btn = document.getElementById('save-btn');
+  btn.disabled = true;
+  setStatus('saving','Guardando...');
+  showError('');
+
+  try {
+    if (isNew) {
+      const telefono = document.getElementById('new-telefono').value.trim();
+      const notasSerial = nota ? serializeNotas([{ texto: nota, fecha: today() }]) : '';
+      const fields = { 'Nombre': newNombre, 'Etapa': 'Nuevo' };
+      if (telefono) fields['Teléfono'] = telefono;
+      if (notasSerial) fields['Notas'] = notasSerial;
+      if (nextText) fields['Siguiente Acción'] = nextText;
+      if (selectedDateISO) fields['Seguimiento'] = selectedDateISO;
+
+      const res = await fetch(API, { method:'POST', headers:HEADERS, body: JSON.stringify({ records:[{ fields }] }) });
+      if (!res.ok) throw new Error(await res.text());
+    } else {
+      const notas = parseNotas(selected.notasRaw);
+      if (nota) notas.push({ texto: nota, fecha: today() });
+      const fields = { 'Notas': serializeNotas(notas) };
+      if (nextText) fields['Siguiente Acción'] = nextText;
+      if (selectedDateISO) fields['Seguimiento'] = selectedDateISO;
+
+      const res = await fetch(`${API}/${selected.id}`, { method:'PATCH', headers:HEADERS, body: JSON.stringify({ fields }) });
+      if (!res.ok) throw new Error(await res.text());
+    }
+
+    setStatus('ok','Guardado');
+    showToast('✓ Guardado');
+    await loadData(); // refresh local cache for next search
+    backToSearch();
+  } catch(e) {
+    setStatus('error','Error');
+    showError('No se pudo guardar: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+loadData();
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('service-worker.js').catch(() => {});
+  });
+}
+</script>
+</body>
+</html>
